@@ -1,0 +1,15 @@
+# Data files
+*.csv
+*.log
+
+# Python
+__pycache__/
+
+# ROS2 build artifacts
+build/
+install/
+log/
+
+# IDE files
+.vscode/
+.idea/
