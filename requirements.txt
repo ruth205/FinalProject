@@ -1,0 +1,81 @@
+# =============================================================================
+#  requirements.txt — Python dependencies
+#  Neuromorphic Prosthetic Control System
+#
+#  Install:
+#    python -m venv .venv
+#    source .venv/bin/activate
+#    pip install -r requirements.txt
+#
+#  Python version: 3.10 or 3.11 recommended
+#  (snnTorch requires torch >= 2.0, which drops Python 3.8 support)
+#
+#  Sections:
+#    1. Core numerics
+#    2. Signal processing
+#    3. Machine learning — classical
+#    4. Machine learning — deep / SNN
+#    5. Data collection (serial)
+#    6. Visualisation
+#    7. Evaluation + reporting
+#    8. Development tooling
+# =============================================================================
+
+
+# ── 1. Core numerics ──────────────────────────────────────────────────────────
+numpy >= 1.24, < 2.0          # Array ops — stay below 2.0 (torch compat)
+pandas >= 2.0                 # Dataset loading, CSV I/O, results tables
+scipy >= 1.11                 # Butterworth filter, signal processing utils
+
+
+# ── 2. Signal processing ──────────────────────────────────────────────────────
+# scipy covers most DSP needs; these add extras
+neurokit2 >= 0.2              # EMG-specific processing (artefact removal, RMS)
+antropy >= 0.1.6              # Entropy features (sample entropy, perm entropy)
+                              # useful as additional SNN input features
+
+
+# ── 3. Machine learning — classical ───────────────────────────────────────────
+scikit-learn >= 1.3           # SVM, Random Forest, cross-validation, metrics
+joblib >= 1.3                 # Model serialisation (.pkl) — ships with sklearn
+                              # but pinned explicitly for clarity
+
+
+# ── 4. Machine learning — deep / SNN ──────────────────────────────────────────
+# PyTorch: install CPU-only build to keep size down on dev machines.
+# If you have a GPU, replace with the appropriate CUDA wheel.
+# See: https://pytorch.org/get-started/locally/
+torch >= 2.1, < 2.4           # Neural net backbone for SNN
+snntorch >= 0.9               # Spiking Neural Network layers (LIF, surrogate grad)
+                              # Wraps PyTorch — must match torch version above
+
+# ONNX export (optional — for deploying SNN to edge via ONNX runtime)
+# onnx >= 1.15
+# onnxruntime >= 1.17
+
+
+# ── 5. Data collection ────────────────────────────────────────────────────────
+pyserial >= 3.5               # Read EMG + power data from ESP32 UART
+keyboard >= 0.13              # Keypress gesture labelling in collect_data.py
+                              # NOTE: on macOS requires running with sudo, or
+                              # grant Input Monitoring in System Settings → Privacy
+
+
+# ── 6. Visualisation ──────────────────────────────────────────────────────────
+matplotlib >= 3.7             # All plots — EMG traces, confusion matrices, bars
+seaborn >= 0.13               # Statistical plots — latency box plots, heatmaps
+tqdm >= 4.66                  # Progress bars for training loops
+
+
+# ── 7. Evaluation + reporting ─────────────────────────────────────────────────
+tabulate >= 0.9               # Print formatted comparison tables to terminal
+openpyxl >= 3.1               # Export results to .xlsx for report appendices
+                              # (pandas uses this as Excel engine)
+
+
+# ── 8. Development tooling ────────────────────────────────────────────────────
+pytest >= 7.4                 # Unit tests for preprocessing + ML pipeline
+pytest-cov >= 4.1             # Coverage reports
+flake8 >= 6.1                 # Linting — checked in CI
+black >= 23.0                 # Auto-formatter (optional but recommended)
+ipykernel >= 6.25             # Jupyter kernel — for notebooks/ exploratory work
