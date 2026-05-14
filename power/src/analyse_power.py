@@ -1,15 +1,33 @@
-"""Analyse power logs (placeholder)."""
-from pathlib import Path
-import numpy as np
+"""Simple power analysis utilities: mean, peak, energy estimate."""
 
-def main():
-    p = Path('power/logs/session_power.csv')
-    if not p.exists():
-        print('No power log found at', p)
-        return
-    data = np.genfromtxt(p, delimiter=',', skip_header=1)
-    avg_logic = data[:,2].mean()
-    print(f'Average logic current (A): {avg_logic:.3f}')
+from __future__ import annotations
 
-if __name__ == '__main__':
-    main()
+import argparse
+
+import pandas as pd
+
+
+def analyse(infile: str):
+    df = pd.read_csv(infile)
+    if "power_mW" in df.columns:
+        p = df["power_mW"].astype(float)
+        print(f"Mean power (mW): {p.mean():.2f}")
+        print(f"Peak power (mW): {p.max():.2f}")
+        # energy (mJ) approximate via trapezoid with timestamps in seconds
+        if "time" in df.columns:
+            t = df["time"].astype(float)
+            energy_mJ = (p * (t.diff().fillna(0))).sum()
+            print(f"Estimated energy (mJ): {energy_mJ:.2f}")
+    else:
+        print("power_mW column not found")
+
+
+def cli():
+    p = argparse.ArgumentParser()
+    p.add_argument("infile")
+    args = p.parse_args()
+    analyse(args.infile)
+
+
+if __name__ == "__main__":
+    cli()

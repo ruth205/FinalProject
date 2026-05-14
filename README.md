@@ -14,14 +14,14 @@
 
 ## Overview
 
-This system captures surface EMG signals from the forearm, classifies intended hand gestures in real time using three competing ML pipelines, and drives a 6-DOF robotic arm with an adaptive prosthetic gripper. The core research contribution is a neuromorphic SNN classifier that operates on spike-encoded EMG features, targeting lower inference latency and power consumption than conventional approaches.
+This system captures surface EMG signals from the forearm, classifies intended hand gestures in real time using three competing ML pipelines, and drives an [InMoov 3D-printed right hand and forearm](https://inmoov.fr/hand-and-forarm/) via six servo motors. The core research contribution is a neuromorphic SNN classifier that operates on spike-encoded EMG features, targeting lower inference latency and power consumption than conventional approaches.
 
 ```
 Forearm EMG  →  ESP32 ADC  →  Feature Extraction  →  Classifier  →  Servo Control
      ↑                                                                      ↓
-  MyoWare 2.0                  RMS · MAV · ZCR · WL              6-DOF arm + gripper
-  4 channels                   4th-order Butterworth                FSR force feedback
-  1 kHz sampling               200 ms window / 50% overlap          INA219 power log
+  MyoWare 2.0                  RMS · MAV · ZCR · WL         InMoov right hand + forearm
+  4 channels                   4th-order Butterworth         5× finger servos + 1× wrist
+  1 kHz sampling               200 ms window / 50% overlap   FSR force feedback · INA219
 ```
 
 ---
@@ -47,10 +47,23 @@ All three pipelines are trained on the same labelled EMG dataset and evaluated i
 | Microcontroller | ESP32-WROOM-32 | Sampling · inference · control | — |
 | Power monitor (logic) | INA219 | ESP32 + sensor rail power | I2C `0x40` |
 | Power monitor (servo) | INA219 | Servo rail power | I2C `0x41` |
-| Robotic arm | 6-DOF servo arm | Physical actuation | PWM |
-| Gripper | Adaptive prosthetic | Gesture execution | PWM |
+| Prosthetic hand | InMoov right hand (3D printed) | 5 independently actuated fingers | PWM |
+| Prosthetic forearm | InMoov forearm (3D printed) | Houses 5× finger servos + 1× wrist servo | PWM |
+| Finger servos | MG996R ×5 | Independent finger flexion via fishing line tendons | PWM |
+| Wrist servo | MG996R ×1 | Wrist rotation (0–180°) | PWM |
 | Force sensors | FSR 402 ×4 | Fingertip contact feedback | Analog → ADC1 |
 | Co-processor *(opt.)* | Raspberry Pi 4 | Heavy ML · data logging | UART / WiFi |
+
+### InMoov Hand & Forearm
+
+The physical prosthetic is the open-source [InMoov right hand and forearm](https://inmoov.fr/hand-and-forarm/) designed by Gaël Langevin — a life-sized, 3D-printable robotic hand. Key mechanical details:
+
+- **5 independently actuated fingers** — each driven by a dedicated servo motor housed in the forearm, connected to the finger via braided fishing line tendon (200 lb breaking strength) routed through transparent tubing
+- **1 wrist servo** — controls wrist rotation, centred at 90° (flat position)
+- **Tendon return springs** — provide tension for realistic finger extension
+- **Servo bed** — printed enclosure inside the forearm that mounts all 6 servos
+- **STL files** — [InMoov right hand](https://inmoov.fr/inmoov-stl-parts-viewer/?bodyparts=Right-Hand) · [Forearm assembly](https://inmoov.fr/hand-and-forarm/)
+- **Print settings** — finger parts at 1.5 mm wall thickness; PLA or ABS; parts can be bonded with acetone, epoxy, or two-part plastic adhesive
 
 ---
 
@@ -214,14 +227,14 @@ python power/src/analyse_power.py --input power/logs/snn_eval.csv
 
 ## Gesture Classes
 
-| ID | Gesture | Primary muscles |
-|---|---|---|
-| 0 | Rest | — |
-| 1 | Fist | Flexor Digitorum Superficialis |
-| 2 | Open hand | Extensor Digitorum |
-| 3 | Pinch | Flexor Pollicis Longus |
-| 4 | Point | Extensor Indicis |
-| 5 | Wrist flexion | Flexor Carpi Radialis |
+| ID | Gesture | Primary muscles | InMoov servo mapping |
+|---|---|---|---|
+| 0 | Rest | — | All fingers open, wrist neutral |
+| 1 | Fist | Flexor Digitorum Superficialis | All 5 finger servos contract |
+| 2 | Open hand | Extensor Digitorum | All 5 finger servos extend |
+| 3 | Pinch | Flexor Pollicis Longus | Thumb + index servos contract |
+| 4 | Point | Extensor Indicis | Index extends, remaining fingers contract |
+| 5 | Wrist flexion | Flexor Carpi Radialis | Wrist servo rotates from 90° |
 
 ---
 
@@ -279,6 +292,8 @@ CI runs on every push — lint, pytest, and PlatformIO compile check for all thr
 ---
 
 ## Key Design Decisions
+
+**Why InMoov?** The InMoov right hand and forearm is a well-documented open-source design with independent per-finger actuation via tendon-driven servos. All 6 servos (5 fingers + wrist) are housed in the forearm, keeping the hand profile slim and anatomically realistic. The fishing-line tendon system allows fine-grained gesture reproduction from PWM commands.
 
 **Why ESP32?** Dual-core allows the sensor/inference pipeline to run on Core 1 uninterrupted while servo PWM and logging run on Core 0. The hardware timer ISR guarantees 1 kHz sampling jitter < 1 µs.
 

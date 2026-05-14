@@ -1,3 +1,39 @@
+// Project-wide pin and constant definitions
+#pragma once
+
+#ifndef CONFIG_H
+#define CONFIG_H
+
+// Build guard: define NATIVE_BUILD for host builds (PlatformIO `native` env)
+#if defined(NATIVE_BUILD)
+#define HARDWARE_PRESENT 0
+#else
+#define HARDWARE_PRESENT 1
+#endif
+
+// Pins (ESP32 GPIO numbers)
+#define PIN_EMG_A0 34
+#define PIN_EMG_A1 35
+#define PIN_EMG_A2 32
+#define PIN_EMG_A3 33
+
+#define PIN_FSR_0 36
+#define PIN_FSR_1 39
+#define PIN_FSR_2 37
+#define PIN_FSR_3 38
+
+#define I2C_SDA 21
+#define I2C_SCL 22
+
+// INA219 addresses
+#define INA219_ADDR_LOGIC 0x40
+#define INA219_ADDR_SERVOS 0x41
+
+// Sampling
+#define SAMPLE_RATE_HZ 1000
+#define WINDOW_MS 200
+
+#endif // CONFIG_H
 #pragma once
  
 // =============================================================================

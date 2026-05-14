@@ -1,3 +1,13 @@
+#include "logger.h"
+#include <stdio.h>
+#include <string.h>
+
+static void logger_begin() { printf("Logger: init (stub)\n"); }
+static void logger_log(const char *msg) { printf("LOG: %s\n", msg ? msg : ""); }
+
+static Logger lg = {logger_begin, logger_log};
+
+Logger *logger_get() { return &lg; }
 #include "../include/logger.h"
 #include <iostream>
 
