@@ -15,11 +15,14 @@ static std::atomic<bool> running{false};
 static std::thread sample_thread;
 static std::thread monitor_thread;
 
+static int g_verbosity = 1;
+
 static void sample_loop() {
     using namespace std::chrono_literals;
     while (running.load()) {
         // Call EMG sample ISR at ~1 kHz
         firmware::emg::sample_isr();
+        if (g_verbosity > 1) firmware::logger::log_csv("EMG: sample_isr called");
         std::this_thread::sleep_for(1ms);
     }
 }
@@ -37,14 +40,15 @@ static void monitor_loop() {
            << ",AX," << imu.ax << ",AY," << imu.ay << ",AZ," << imu.az
            << ",LOG_BUS_V," << logic.bus_voltage << ",LOG_I," << logic.current
            << ",SRV_BUS_V," << servo.bus_voltage;
-        firmware::logger::log_csv(ss.str());
+        if (g_verbosity > 0) firmware::logger::log_csv(ss.str());
 
         std::this_thread::sleep_for(100ms);
     }
 }
 
-void run_for_seconds(int seconds) {
+void run_for_seconds(int seconds, int verbosity) {
     if (running.load()) return;
+    g_verbosity = verbosity;
     running.store(true);
     sample_thread = std::thread(sample_loop);
     monitor_thread = std::thread(monitor_loop);

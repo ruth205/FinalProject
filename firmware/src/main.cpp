@@ -9,7 +9,22 @@
 #include "native_sim.h"
 
 int main(int argc, char **argv) {
-  printf("Native build: starting firmware native simulation\n");
+  // parse simple CLI: -d/--duration seconds, -v/--verbosity level
+  int duration = 5;
+  int verbosity = 1;
+  for (int i = 1; i < argc; ++i) {
+    const char *a = argv[i];
+    if ((strcmp(a, "-d") == 0 || strcmp(a, "--duration") == 0) && i + 1 < argc) {
+      duration = atoi(argv[++i]);
+    } else if ((strcmp(a, "-v") == 0 || strcmp(a, "--verbosity") == 0) && i + 1 < argc) {
+      verbosity = atoi(argv[++i]);
+    } else if (strcmp(a, "-h") == 0 || strcmp(a, "--help") == 0) {
+      printf("Usage: %s [-d seconds] [-v verbosity]\n", argv[0]);
+      return 0;
+    }
+  }
+
+  printf("Native build: starting firmware native simulation (duration=%d s, verbosity=%d)\n", duration, verbosity);
   // Initialise subsystems
   Logger *lg = logger_get();
   if (lg && lg->begin) lg->begin();
@@ -22,8 +37,8 @@ int main(int argc, char **argv) {
   Classifier *clf = classifier_get();
   if (clf && clf->begin) clf->begin();
 
-  // Run simulator for a short demo period (seconds)
-  native_sim::run_for_seconds(5);
+  // Run simulator for requested period
+  native_sim::run_for_seconds(duration, verbosity);
 
   printf("Native simulation finished. Exiting.\n");
   return 0;
